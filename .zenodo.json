@@ -1,0 +1,68 @@
+{
+  "title": "Bijective Boolean automata networks of maximum in-degree at most three are even",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Yamamoto, Keita"
+    }
+  ],
+  "description": "<p>We prove that for every n &ge; 4, every bijective Boolean automata network on {0,1}<sup>n</sup> whose interaction graph has maximum in-degree at most 3 (counting self-loops) is an even permutation. Since a single 2<sup>n</sup>-cycle is odd, no such network is Hamiltonian, giving d<sub>min</sub>(n,2) &ge; 4 for all n &ge; 4 and d<sub>min</sub>(4,2) = d<sub>min</sub>(5,2) = 4.</p><p>This release contains the manuscript (not peer reviewed), Python search scripts, independent verifier programs, and a complete Lean 4.36.0 / Mathlib v4.36.0 formalization of the main theorem and both small-dimension witnesses (zero sorry, zero native_decide, standard axioms only). Code and Lean files: MIT License; documents: CC BY 4.0. The work was carried out with AI assistance; see the README.</p>",
+  "license": "cc-by-4.0",
+  "keywords": [
+    "Boolean networks",
+    "automata networks",
+    "interaction graphs",
+    "bounded in-degree",
+    "Hamiltonian cycles",
+    "permutation parity",
+    "quadratic Boolean functions",
+    "Lean 4",
+    "finite dynamical systems"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1007/s11047-026-10064-x",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication"
+    },
+    {
+      "identifier": "arXiv:2511.11174",
+      "relation": "references",
+      "scheme": "arxiv",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.1016/j.jcss.2026.103851",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication"
+    },
+    {
+      "identifier": "arXiv:2501.03175",
+      "relation": "references",
+      "scheme": "arxiv",
+      "resource_type": "publication-preprint"
+    },
+    {
+      "identifier": "10.1007/s10955-025-03529-3",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication"
+    },
+    {
+      "identifier": "10.1007/s10623-023-01349-8",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication"
+    },
+    {
+      "identifier": "10.1016/j.aam.2004.06.002",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "publication"
+    }
+  ],
+  "version": "1.0.0"
+}

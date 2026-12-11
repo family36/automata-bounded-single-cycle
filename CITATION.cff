@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this research or software, please cite it as below."
+title: "Bijective Boolean automata networks of maximum in-degree at most three are even"
+authors:
+  - family-names: Yamamoto
+    given-names: Keita
+version: "1.0.0"
+date-released: "2026-12-12"
+repository-code: "https://github.com/family36/automata-bounded-single-cycle"
+license: [MIT, CC-BY-4.0]
+keywords:
+  - Boolean networks
+  - automata networks
+  - interaction graphs
+  - bounded in-degree
+  - Hamiltonian cycles
+  - permutation parity
+  - Lean 4
+abstract: >-
+  Let F : {0,1}^n -> {0,1}^n be a bijective Boolean automata network whose
+  interaction graph has maximum in-degree at most 3 (counting self-loops).
+  We prove that for every n >= 4, F is an even permutation of {0,1}^n.
+  Consequently, no such network has a Hamiltonian cycle, establishing
+  d_min(n,2) >= 4 for all n >= 4 and d_min(4,2) = d_min(5,2) = 4.
+  This release contains the paper, Python verification scripts, independent
+  verifier programs, and a complete Lean 4 / Mathlib formalization.

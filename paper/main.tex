@@ -1,0 +1,367 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+\usepackage{booktabs}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb F}
+\newcommand{\dmin}{d_{\min}}
+\newcommand{\alg}{\deg_{\mathrm{alg}}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\rk}{\operatorname{rank}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\net}{\mathcal F}
+
+\title{Parity of bijective Boolean networks with at most three inputs per coordinate}
+\author{Keita Yamamoto}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $\dmin(n,2)$ be the least maximum in-degree of a Boolean network whose dynamics consists of one cycle on all $2^n$ states, counting self-loops. We prove that every bijective Boolean network on $n\ge4$ bits in which each coordinate depends on at most three inputs is an even permutation. A cycle of length $2^n$ is odd. This improves the lower bound $\dmin(n,2)\ge3$ of Aracena et al.\ to $\dmin(n,2)\ge4$ for every $n\ge4$. The four-bit counter and a five-bit example of Bridoux attain the bound, giving $\dmin(4,2)=\dmin(5,2)=4$. Whether $\dmin(n,2)$ is unbounded as $n$ grows remains open. The proof uses the ranks of the derivatives of a quadratic permutation and a criterion for bijectivity of maps that flip a bit on a subcube. The theorem and the two witnesses have been verified in Lean~4 with Mathlib. Sections~\ref{sec:lean} and~\ref{sec:ai} describe the formalization and the use of AI agents.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+An automata network on $n$ sites over an alphabet of size $q$ is a map $F=(f_i)_{i\in[n]}$ from $\mathbb Z_q^n$ to itself, where $[n]=\{0,\ldots,n-1\}$. Its interaction graph has an arc $j\to i$ if two inputs differing only at $j$ can give different values of $f_i$. Write $S_i$ for the set of such $j$, including $i$ itself when appropriate. The maximum in-degree is $d=\max_i|S_i|$. Write $\net(n,q,d)$ for the networks of maximum in-degree at most $d$. A network is \emph{Hamiltonian} if its dynamics is a single cycle of length $q^n$. Let $\dmin(n,q)$ be the least $d$ for which $\net(n,q,d)$ contains a Hamiltonian network.
+
+Aracena et al.~\cite{abggprt2026} ask whether a single cycle can be realized with bounded degree. We use their interaction graph and single-cycle condition. For the binary alphabet their Corollary~2 (arXiv version, p.~11) reads
+\begin{quote}
+\lq\lq Let $q=2$ and $n\ge3$. If $F$ is Hamiltonian, then $F$ has degree at least $3$.\rq\rq
+\end{quote}
+We improve this lower bound by one for every $n\ge4$ and determine the minimum for $n=4,5$; for $n=3$, the $3$-bit binary counter together with Corollary~2 of \cite{abggprt2026} already gives $\dmin(3,2)=3$. The main open questions of \cite{abggprt2026}---whether $\dmin(n,2)$ is unbounded as $n\to\infty$ (weak Aracena--Zapata conjecture, $\lim_{n\to\infty}\dmin(n,2)=\infty$) and whether $\dmin(n,2)\ge\alpha n$ for some $\alpha>0$---remain open.
+
+\paragraph{Results.}
+\begin{theorem}\label{thm:main}
+For every $n\ge4$, every bijection in $\net(n,2,3)$ is an even permutation of $\F_2^n$.
+\end{theorem}
+\begin{corollary}\label{cor:main}
+For every $n\ge4$, $\dmin(n,2)\ge4$. Moreover $\dmin(4,2)=\dmin(5,2)=4$.
+\end{corollary}
+\begin{proof}
+A $2^n$-cycle has sign $(-1)^{2^n-1}=-1$. For the upper bounds use the permutations in Section~\ref{sec:small}.
+\end{proof}
+
+\paragraph{Related work.}
+Every balanced function of three bits has algebraic degree at most two. However, algebraic degree two alone does not force even parity for $n\ge5$: on five bits, the cubing map $x\mapsto x^3$ on $\F_{32}$ is an odd quadratic permutation. Indeed, squaring is linear and multiplication is bilinear with nonzero polar form $u^2v+uv^2$, so cubing is quadratic; on the exponents of a generator of $\F_{32}^{\times}$, cubing multiplies by $3$ modulo $31$, whose order is $30$ (since $3^{15},3^{10},3^6$ are respectively $-1,25,16$ modulo $31$). Thus cubing fixes $0,1$ and cycles the remaining thirty elements, giving an odd permutation. The bound on essential inputs therefore supplies essential structural information beyond algebraic degree. The alphabet matters as well. For odd $q\ge3$ a $q^n$-cycle is even. Shiraishi and Takesue \cite{shiraishi2025} establish complete ergodicity for boundary-driven semi-infinite one-dimensional reversible cellular automata on three and five symbols under ergodic and periodic boundary conditions, and discuss constructions for larger odd alphabets.
+
+\paragraph{Proof outline.}
+We compute the sign first in directions where the linear part of a derivative has rank at most one, then in a coordinate direction of rank two. The latter formula pairs fibers whenever two outputs share a suitable input. In the remaining case we show that, up to an output relabelling and translation, each coordinate flips its own bit on a subcube defined by two other bits. An acyclicity criterion lets us fix one input at a time in this class and compute the sign by induction.
+
+\section{Preliminaries and balanced coordinates}\label{sec:prelim}
+
+All vector spaces below are over $\F_2$. We use $+$ for vector addition. The algebraic normal form of a Boolean function $g$ is its unique multilinear polynomial. Write $\alg(g)$ for its algebraic degree, $\wt(g)$ for the number of inputs on which it is one, and $D_vg(x)=g(x+v)+g(x)$. A function is balanced if its weight is half the size of its domain. Every nonempty sum of distinct coordinates of a bijection is balanced, since the corresponding linear functional is balanced on the output space.
+
+\begin{lemma}\label{lem:basic}
+Translations of $\F_2^n$ are even for $n\ge2$, and invertible linear maps are even for $n\ge3$. For $m\ge1$ and any Boolean function $g:\F_2^m\to\F_2$, the coefficient of $x_0\cdots x_{m-1}$ in $g$ equals $\wt(g)\bmod 2$. In particular, $\alg(g)<m$ if and only if $\wt(g)$ is even, with the zero function included.
+\end{lemma}
+\begin{proof}
+A nonzero translation exchanges $2^{n-1}$ pairs. Row additions generate the invertible binary matrices by elimination (a row swap is three row additions). Each addition $x_i\gets x_i+x_j$ exchanges $2^{n-2}$ pairs. Finally, summing a monomial of degree $s$ over the cube gives $2^{m-s}$ modulo two, so only the full monomial contributes to the sum of $g$.
+\end{proof}
+
+For a quadratic function $g=q+\ell+c$ on $\F_2^m$, with $q$ homogeneous quadratic and $\ell$ linear, put $B_g(v,x)=q(v+x)+q(v)+q(x)$. Its radical $R$ consists of the $v\in\F_2^m$ with $B_g(v,\cdot)=0$. The quadratic balancedness criterion is
+\begin{equation}\label{eq:rad}
+g\text{ is balanced}\quad\Longleftrightarrow\quad
+q(v)+\ell(v)=1\text{ for some }v\in R .
+\end{equation}
+Indeed, putting $W=\sum_{x\in\F_2^m}(-1)^{g(x)}$ and substituting $x+v$ for the second summation variable in $W^2$ gives
+\[
+ W^2=\sum_v(-1)^{q(v)+\ell(v)}\sum_x(-1)^{B_g(v,x)}
+     =2^m\sum_{v\in R}(-1)^{q(v)+\ell(v)}.
+\]
+The exponent is linear on $R$, so the last sum vanishes precisely when this linear functional is nonzero.
+
+\begin{lemma}\label{lem:types}
+A balanced function on at most three essential inputs has algebraic degree at most two. On exactly three inputs $a,b,c$ its form, up to permuting the inputs, is one of the following. Here $A=x_a,B=x_b,C=x_c$, the parameters are bits, and the radical is taken on the essential inputs.
+\[
+\begin{array}{lll}
+\toprule
+\text{Type}&\text{Function}&\text{Radical (if nonlinear)}\\
+\midrule
+\text{Linear}& A+B+C+\gamma&\\
+\text{I}& C+(A+\alpha)(B+\beta)+\gamma&\langle e_c\rangle\\
+\text{Multiplexer}& (A+\alpha)(B+C)+B+\beta A+\gamma&\langle e_b+e_c\rangle\\
+\text{Majority}& AB+BC+CA+\ell+\gamma,\quad\ell(1,1,1)=0&\langle e_a+e_b+e_c\rangle\\
+\bottomrule
+\end{array}
+\]
+\end{lemma}
+\begin{proof}
+On the essential inputs the function remains balanced. On two or three bits its weight is respectively two or four, so Lemma~\ref{lem:basic} kills the full monomial. On one bit it is affine. For three bits, view the quadratic monomials as edges. With no edge, essentiality forces all three linear terms. With one, two or three edges the adjacency matrix is the matrix of $B_g$, and its radical is as displayed. At the generator of each radical, $q$ takes the values $0,0,1$, respectively. Equation~\eqref{eq:rad} forces the isolated variable to occur linearly in type~I, exactly one leaf to occur linearly in a multiplexer, and an even number of linear terms in the majority type. Completing the product in type~I gives the stated form.
+\end{proof}
+
+For a quadratic map $F$ (meaning $\alg(f_i)\le2$ throughout), put $B_F=(B_{f_i})_i$ and $r(v)=\rk B_F(v,\cdot)$. Write $b_i(k)$ for the row representing $B_{f_i}(e_k,\cdot)$, $I_k=\{i:k\in S_i\}$ and $V_k=\langle b_i(k):i\in I_k\rangle$. Thus $\dim V_k=r(e_k)$. The support of $b_i(k)$ consists of the neighbors of $k$ among the quadratic edges of $f_i$. For a bijection and $v\ne0$, the derivative never vanishes, whence
+\begin{equation}\label{eq:outside}
+u=F(v)+F(0)\notin\im B_F(v,\cdot),\qquad D_vF(x)=u+B_F(v,x).
+\end{equation}
+
+\section{The sign from a derivative}\label{sec:rank}
+
+\begin{theorem}\label{thm:low}
+Let $F$ be a quadratic permutation on $n\ge4$ bits. If $r(v)\le1$ for some $v\ne0$, then $F$ is even.
+\end{theorem}
+\begin{proof}
+By \eqref{eq:outside}, linear changes of input and output bases can take the input direction to $e_0$, the constant $u$ to $e_0$ and the image of the bilinear part into $\langle e_1\rangle$. These changes preserve sign by Lemma~\ref{lem:basic}. With input $(t,x)$ the transformed map has the form
+\[
+ (t+g(x),\, h(x)+t\lambda(x),\, F''(x)),
+\]
+where $\alg(g)\le2$ and $\lambda$ is linear. Precompose with $(t,x)\mapsto(t+g(x),x)$. Its $\wt(g)$ transpositions give an even permutation, since $\alg(g)<n-1$. The composite fixes the first bit, with permutations $H_0,H_1$ on its two slices. The sign sought equals $\sgn(H_0)\sgn(H_1)=\sgn(U)$ for $U=H_1H_0^{-1}$. Since $H_1(x)=H_0(x)+(\lambda(x),0,\ldots,0)$, the permutation $U$ fixes or exchanges the two points over each value of $F''$. It moves precisely $\wt(\lambda)$ points. Even allowing affine $\lambda$, its number of transpositions belongs to $\{0,2^{n-3},2^{n-2}\}$, all even.
+\end{proof}
+
+Call a network \emph{strictly $3$-regular} if $|S_i|=|I_k|=3$ for all $i,k$.
+\begin{corollary}\label{cor:regular}
+For $n\ge4$, every bijection in $\net(n,2,3)$ that is not strictly $3$-regular is even.
+\end{corollary}
+\begin{proof}
+Each coordinate is quadratic by Lemma~\ref{lem:types}. Since $\sum_k|I_k|=\sum_i|S_i|\le3n$, failure of regularity gives a $k$ with $|I_k|\le2$. In \eqref{eq:outside} for $v=e_k$ both $u$ and the image are supported on $I_k$, so $r(e_k)<|I_k|$. Apply Theorem~\ref{thm:low}.
+\end{proof}
+
+\begin{theorem}\label{thm:two}
+Let $F$ be a strictly $3$-regular bijection on $n\ge4$ bits with $\dim V_k=2$. Write $F''(x_{-k})=(f_i)_{i\notin I_k}\in\F_2^{[n]\setminus I_k}$ and $\Phi(y)=(F'')^{-1}(y)$. Every such fiber has four elements. If $N_4(k)$ counts the fibers on which every linear functional in $V_k$ is constant, then $\sgn(F)=(-1)^{N_4(k)}$.
+\end{theorem}
+\begin{proof}
+Move $k$ to input position zero and $I_k$ to the first three output positions. Inside these three positions choose a basis as in \eqref{eq:outside}, sending $u$ to $e_0$ and the image onto $\langle e_1,e_2\rangle$. With $t=x_k$ and $x=x_{-k}$ the transformed map is
+\[
+ (t+g(x),\,h(x)+t\lambda(x),\,F''(x)),
+\]
+where $h,\lambda$ take values in $\F_2^2$, $\alg(g)\le2$, and the two components of $\lambda$ form a basis of $V_k$ in the remaining variables. Indeed the output operations preserve the derivative row space, and the choice of $u$ makes both constant terms zero. The same even change $t\gets t+g(x)$ gives slice permutations $H_0,H_1$ with $H_1(x)=H_0(x)+(\lambda(x),0)$ and $\sgn(F)=\sgn(H_1H_0^{-1})$. Since $H_0$ carries $\Phi(y)$ bijectively onto $\F_2^2\times\{y\}$, the fibers have size four.
+
+On each output fiber $U=H_1H_0^{-1}$ acts by a permutation $\tau$ of $\F_2^2$. Its four displacements $\tau(z)+z$ are the values of $\lambda$ on $\Phi(y)$. For the identity or a double transposition all four displacements coincide (the three double transpositions are translations). A three-cycle gives four distinct displacements, one zero and the three differences of its moved points. A transposition gives two pairs of equal displacements. A four-cycle also gives two pairs, since all displacements are nonzero, their sum is zero, and a constant displacement would be a translation. Only the two-pair pattern is odd.
+
+Let $N_1,N_2,N_4$ count fibers with all values distinct, two pairs, and all equal, respectively. Exactly $2^{n-3}$ inputs have $\lambda(x)=0$. Modulo two, only the all-distinct fibers contribute to this count, hence $N_1$ is even. Since $N_1+N_2+N_4=2^{n-3}$, we have $N_2\equiv N_4\pmod2$. The product of the fiber signs is therefore $(-1)^{N_4(k)}$.
+\end{proof}
+
+\begin{theorem}\label{thm:pair}
+Under the hypotheses of Theorem~\ref{thm:two}, suppose $e_a\in V_k$ and $a$ occurs in at least two supports indexed by $I_k$, where $a\ne k$. Then $N_4(k)$ is even and $F$ is even.
+\end{theorem}
+\begin{proof}
+On every counted fiber $x_a$ is constant. At most one coordinate of $F''$ uses $a$, since $|I_a|=3$. If none does, flipping $a$ preserves every fiber, so none is counted. Otherwise let $j\in[n]\setminus I_k$ be that coordinate, and write $e_j$ for its unit vector in $\F_2^{[n]\setminus I_k}$. Flipping $a$ on a counted fiber $\Phi(y)$ leaves the fiber and can change only output $j$. Since both fibers have size four, $\Phi(y)+e_a=\Phi(y+e_j)$. Each linear functional constant on $\Phi(y)$ is constant on its translate. Hence $y\mapsto y+e_j$ pairs the counted fibers without fixed points.
+\end{proof}
+
+\section{The remaining networks}\label{sec:remaining}
+
+Throughout this section $n\ge4$. After Corollary~\ref{cor:regular} and Theorems~\ref{thm:low} and~\ref{thm:pair}, it suffices to consider strictly $3$-regular bijections satisfying
+\begin{align}
+ r(v)&\ge2\quad(v\ne0),\label{eq:h1}\\
+ |I_a\cap I_k|&\le1\quad(a\ne k,\ e_a\in V_k).\label{eq:h2}
+\end{align}
+Indeed, \eqref{eq:outside} gives $r(e_k)<|I_k|=3$, so under \eqref{eq:h1} every $V_k$ has dimension two. We call a bijection satisfying these regularity and rank and intersection conditions \emph{irreducible}.
+
+\begin{corollary}\label{cor:triples}
+Repeated supports in a strictly $3$-regular bijection imply even sign.
+\end{corollary}
+\begin{proof}
+Suppose $S_i=S_j=\{a,b,c\}$. We may assume \eqref{eq:h1} and \eqref{eq:h2}. A row $b_i(k)$ or $b_j(k)$ of weight one violates \eqref{eq:h2}, since its unique variable occurs in both supports. Thus both coordinates are linear or of majority type. Two linear coordinates have constant sum. For a linear and a majority coordinate the sum has the radical of the majority coordinate, generated on the triple by $(1,1,1)$. Each summand has derivative one in that direction, so the sum is unbalanced by \eqref{eq:rad}. Both possibilities contradict bijectivity.
+
+For two majority coordinates the sum is affine with an even number of linear terms. Balancedness forces exactly two, say $x_a+x_b$ up to a constant. Then $D_{e_c}f_i=D_{e_c}f_j$. Put $I_c=\{i,j,s\}$. The derivative values lie in the plane where outputs $i,j$ agree. Its linear part has rank two by \eqref{eq:h1}, so its affine image is the entire plane, including zero. This contradicts \eqref{eq:outside}.
+\end{proof}
+
+\begin{lemma}\label{lem:local}
+At each input $k$ of an irreducible bijection, either exactly one of its three rows $b_i(k)$ is zero, or all three incident coordinates are of majority type on triples
+\[
+ \{k,u,v\},\qquad \{k,v,w\},\qquad \{k,w,u\}
+\]
+with $k,u,v,w$ distinct.
+\end{lemma}
+\begin{proof}
+The three rows span a plane, so if one vanishes the other two are independent. Suppose all are nonzero. Equal rows of weight one violate \eqref{eq:h2}, and equal rows of weight two repeat a triple, excluded by the proof of Corollary~\ref{cor:triples}. The three distinct rows in a binary plane sum to zero. Their weights are one or two. If two are singletons, the third is their sum, again violating \eqref{eq:h2}. Otherwise all have weight two and their supports are the three pairs of a triple $\{u,v,w\}$. Each incident coordinate is a multiplexer centered at $k$ or is of majority type. A multiplexer on $\{k,u,v\}$ would give $b_i(u)=e_k$, although $u,k$ occur together twice. This violates \eqref{eq:h2}.
+\end{proof}
+
+For a nonlinear coordinate $f$ write $\sigma(f)$ for the support of the generator $u_f$ of its radical on $S_f$, as listed in Lemma~\ref{lem:types}. It is the isolated variable for type~I, the two leaves for a multiplexer, and the whole triple for majority type. In every case $D_{u_f}f=1$ on its triple.
+
+\begin{lemma}\label{lem:overlap}
+Let $f,h$ be distinct nonlinear coordinates of an irreducible bijection, at least one a multiplexer or of majority type. If $\sigma(f)$ meets $\sigma(h)$, both coordinates are multiplexers or of majority type and the intersection has size two.
+\end{lemma}
+\begin{proof}
+Work on $S_f\cup S_h$ and put $g=f+h$. By bijectivity $g$ is balanced. The following are necessary conditions from \eqref{eq:rad}: $B_g$ has a nonzero radical, and if it has radical $\langle w\rangle$ of dimension one then $D_wg(0)=1$.
+
+Choose $v\in\sigma(f)\cap\sigma(h)$. First suppose the supports meet only at $v$. Write $P=B_f$, $Q=B_h$ as matrices on their respective triples, extending the resulting columns by zero to the union. For any $w\in\ker B_g$, the columns $P(w|_{S_f})$ and $Q(w|_{S_h})$ agree, so each is supported on $\{v\}$. The first is orthogonal to $u_f$, which is one at $v$, hence both vanish. Thus each restriction of $w$ is either zero or the local radical generator. Agreement at $v$ forces both restrictions to use the same coefficient. The global radical has dimension one, and at its generator the derivative of $g$ is $1+1=0$. This contradicts the second necessary condition.
+
+The supports are distinct by Corollary~\ref{cor:triples} and its proof, so it remains to consider a second shared variable $a$. Whenever $v$ is a multiplexer leaf, the center cannot lie in the other support: the row at $v$ is the center's unit vector, contradicting \eqref{eq:h2} if both occur twice. Thus for two coordinates of multiplexer or majority type, $a$ belongs to both special sets. If one coordinate is type~I, its isolated variable is $v$ and its quadratic edge is $\{a,b\}$ with $b$ outside the other support. The other coordinate on $\{v,a,c\}$ contributes either the path $v-c-a$ or the triangle on $v,a,c$. In the first case the quadratic graph of $g$ is the path $v-c-a-b$, in the second a triangle with pendant edge $a-b$. In either case a radical vector has $w_a=0$ by row $b$, then $w_c=0$ by row $v$, $w_v=0$ by row $c$, and $w_b=0$ by row $a$. This contradicts the first necessary condition.
+\end{proof}
+
+\begin{theorem}\label{thm:pure}
+Every coordinate of an irreducible bijection is of type~I. Sending each coordinate to its isolated linear variable gives a permutation of $[n]$.
+\end{theorem}
+\begin{proof}
+Suppose the second case of Lemma~\ref{lem:local} occurs at $k$. Let $s=e_k+e_u+e_v+e_w$ in the notation of that lemma. On each of the three majority triples it restricts to the radical generator. Each of $u,v,w$ occurs in two of the triples and has one remaining incidence. At $u$, for example, the two known rows are $e_k+e_v$ and $e_k+e_w$. By Lemma~\ref{lem:local} the remaining coordinate is either majority on $\{u,v,w\}$ or has zero row at $u$. In the latter case it is linear or is type~I with isolated variable $u$. Lemma~\ref{lem:overlap} excludes type~I since $u$ already belongs to a majority triple. Thus $B_{f_i}(s,\cdot)=0$ for every remaining incidence as well. The other coordinates are disjoint from the four variables. This gives $r(s)=0$, contrary to \eqref{eq:h1}.
+
+Consequently each input has exactly one incidence with zero row, which we call its linear incidence. Let $L,I,M,J$ count linear, type~I, multiplexer and majority coordinates, respectively. Counting the linear incidences and then all outputs gives
+\[
+ 3L+I=n=L+I+M+J,\qquad M+J=2L.
+\]
+Let $E$ be the set of $3L$ variables with linear incidence at a linear coordinate. Every special variable of a multiplexer or majority coordinate belongs to $E$, since a type~I linear incidence there would violate Lemma~\ref{lem:overlap}.
+
+The special sets of the $M+J$ coordinates are pairwise disjoint. Indeed, an overlap would consist of two variables $a,b$ by Lemma~\ref{lem:overlap}. Their two nonlinear incidences are already used by these same two coordinates. In direction $e_a+e_b$ all other rows vanish. In either of the two coordinates the row is zero for a multiplexer (the leaves have identical rows), and $e_a+e_b$ for majority (the common third neighbor cancels). This yields rank at most one, contrary to \eqref{eq:h1}. Counting inside $E$ now gives $2M+3J\le3L=\tfrac32(M+J)$. Hence $M=J=L=0$. Each type~I coordinate has one linear incidence and every variable occurs in that role exactly once.
+\end{proof}
+
+\subsection{Flips on subcubes}
+
+Consider maps of the form
+\begin{equation}\label{eq:and}
+ f_i(x)=x_i+\varepsilon_i\ind_{C_i}(x),\qquad
+ C_i=\{x:x_j=a_{ij}\text{ for all }j\in T_i\},\qquad i\notin T_i ,
+\end{equation}
+where $\varepsilon_i\in\{0,1\}$ and $T_i=\varnothing$ denotes the full cube $C_i=\F_2^n$ (when $\varepsilon_i=0$ we also take $T_i=\varnothing$, so the flip is disabled). Thus each flip condition is either identically zero or a single conjunction of literals. The cyclic rule $\chi$, studied by Schoone and Daemen \cite{schoone2024}, is an example with two literals per site. Our bijectivity criterion below is reminiscent of the discrete Jacobian theorem of Shih and Dong \cite{shih2005}, which guarantees a unique fixed point when every local interaction graph is acyclic; by contrast, Theorem~\ref{thm:active} is tailored to subcube-flip maps \eqref{eq:and}, restricts the local graph to the \emph{active} sites that actually flip at $z$, and gives a necessary and sufficient condition for bijectivity (even when the full local interaction graph contains cycles, as in $\chi_5$).
+
+\begin{theorem}\label{thm:active}
+For a map of the form \eqref{eq:and}, let $A(z)=\{i:\varepsilon_i=1\text{ and }z\in C_i\}$ and form the digraph on $A(z)$ with edges $i\to j$ for $j\in T_i\cap A(z)$. The map is bijective if and only if this digraph is acyclic for every $z$.
+\end{theorem}
+\begin{proof}
+Suppose a directed cycle at $z$ has vertex set $J\subseteq A(z)$. On the face $W$ specified by $x_j=1+z_j$ for all $j\in J$, every $i\in J$ has a failed constraint at its successor. Hence $F(W)\subseteq W$. Also $F(z)\in W$ since every $i\in J$ flips at $z$. As $z\notin W$, injectivity fails.
+
+Conversely fix $y$ and write $c_i=1+y_i$. Over $\F_2$ the parity of its number of preimages is
+\[
+ \sum_x\prod_i\bigl(x_i+c_i+\varepsilon_i\ind_{C_i}(x)\bigr).
+\]
+Expand by choosing variables on $L$, constants on $Z$ and flip terms $\varepsilon_i\ind_{C_i}$ on $J$, where $L,Z,J$ partition $[n]$. If $J\ne\varnothing$ and either some $i\in J$ has $\varepsilon_i=0$ or $\bigcap_{i\in J}C_i=\varnothing$, the term vanishes. Otherwise take $z\in\bigcap_{i\in J}C_i$, so $J\subseteq A(z)$. The induced graph on $J$ is acyclic, so has a vertex $r$ with no incoming edge from $J$. No chosen indicator depends on $x_r$, and $r\notin L$, so summing over $x_r$ cancels the term. For $J=\varnothing$ and $Z\ne\varnothing$ any $r\in Z$ gives the same cancellation. Only $L=[n]$ remains, contributing one. Every fiber is nonempty, proving bijectivity.
+\end{proof}
+
+\begin{corollary}\label{cor:restrict}
+Fixing any $x_k=b$ and deleting output $k$ carries a bijection of the form \eqref{eq:and} to another such bijection. Each remaining constraint set is contained in $T_i\setminus\{k\}$.
+\end{corollary}
+\begin{proof}
+A restricted subcube is either empty (encoded by $\varepsilon_i'=0$ and $T_i'=\varnothing$) or defined by its surviving constraints in $T_i\setminus\{k\}$. Its active graph at $x_{-k}$ is a subgraph of the original active graph at the extension with $x_k=b$. Apply Theorem~\ref{thm:active} in both directions.
+\end{proof}
+
+\begin{lemma}\label{lem:product}
+Suppose $n\ge4$, $F$ is bijective, $\alg(f_0)\le2$, and $H_b(x)=(f_i(b,x))_{i\ne0}$ is bijective for both $b$. Then $\sgn(F)=\sgn(H_0)\sgn(H_1)$.
+\end{lemma}
+\begin{proof}
+Set $G(b,x)=(b,H_b(x))$. Then $FG^{-1}$ fixes the last $n-1$ bits, and exchanges the pair above $y$ precisely when $f_0(0,H_0^{-1}(y))=1$. The number exchanged is $\wt(f_0(0,\cdot))$, even by Lemma~\ref{lem:basic}. The sign of $G$ is the product of its slice signs.
+\end{proof}
+
+\begin{corollary}\label{cor:and}
+Every bijection of the form \eqref{eq:and} with $|T_i|\le2$ is even for $n\ge4$.
+\end{corollary}
+\begin{proof}
+For $n=4$ we may assume strict $3$-regularity and $r(e_k)=2$ for each $k$, by Corollary~\ref{cor:regular}, Theorem~\ref{thm:low} and \eqref{eq:outside}. Then each $T_i$ is a quadratic edge disjoint from $i$. Each vertex occurs in two edges, and their other endpoints are distinct by the rank condition. These four edges therefore form a simple $4$-cycle. Some endpoint $a$ of $T_0$ is adjacent to $0$ in this cycle. Write $T_j=\{0,a\}$. Then $e_0=b_j(a)\in V_a$ and both $S_j$ and $S_0$ contain $0,a$. Theorem~\ref{thm:pair} gives even sign.
+
+For $n\ge5$, Corollary~\ref{cor:restrict} gives two restricted bijections with at most two constraints per coordinate. Both signs are even by induction. Since $\alg(f_0)\le\max(1,|T_0|)\le2$, Lemma~\ref{lem:product} completes the induction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Every coordinate is balanced and has algebraic degree at most two by Lemma~\ref{lem:types}. Corollary~\ref{cor:regular} handles failure of strict regularity. Theorems~\ref{thm:low} and~\ref{thm:pair} handle failure of \eqref{eq:h1} and, given \eqref{eq:h1}, failure of \eqref{eq:h2}. In the irreducible case Theorem~\ref{thm:pure} writes each coordinate as
+\[
+ f_i=x_{\pi(i)}+(x_{a_i}+\alpha_i)(x_{b_i}+\beta_i)+\gamma_i
+\]
+with $\pi$ a permutation and $\pi(i),a_i,b_i$ distinct. Translate away $\gamma$ and move output $i$ to position $\pi(i)$. Both operations preserve sign by Lemma~\ref{lem:basic}. The resulting bijection has form \eqref{eq:and} with two constraints per output and is even by Corollary~\ref{cor:and}.
+\end{proof}
+
+\section{Small dimensions}\label{sec:small}
+
+Encode a bit vector by the integer $\sum_{i=0}^{n-1}2^i x_i$. On four bits the map $m\mapsto m+1\bmod 16$ is a $16$-cycle. Its coordinate $i$ is $x_i+\prod_{j<i}x_j$, where the empty product is one. The last coordinate uses all four inputs.
+
+On five bits we use the loopless example credited to Florian Bridoux (personal communication, 2024) by Zapata-Cort\'es and Aracena \cite[arXiv version~3, p.~7, footnote~1]{za2026}. Here is its full specification. To evaluate row $i$, delete bit $i$, retain the order of the other bits, and use the resulting integer from $0$ to $15$ as the index into the displayed string, starting at its left end.
+\[
+\begin{array}{cc}
+\toprule
+i & f_i\text{ in increasing input order}\\
+\midrule
+0 & \mathtt{1000110011111000}\\
+1 & \mathtt{1000101110101001}\\
+2 & \mathtt{0110110010011001}\\
+3 & \mathtt{0111011010000110}\\
+4 & \mathtt{0010001111010011}\\
+\bottomrule
+\end{array}
+\]
+Thus each coordinate has at most four inputs. Reading the rows gives the following orbit, with the last entry followed by the first:
+\[
+\begin{array}{rrrrrrrrrrrrrrrr}
+0&3&8&23&21&9&29&10&11&25&17&1&13&14&26&2\\
+30&24&31&22&27&20&7&16&15&18&19&5&12&6&28&4 .
+\end{array}
+\]
+It contains every integer from $0$ to $31$ once.
+
+\section{Computational details and reproducibility}\label{sec:repro}
+
+Table~\ref{tab:counts} gives finite computational checks of Theorem~\ref{thm:main}. The $n=4,5$ searches are complete over $\net(n,2,3)$ after symmetry normalization and were confirmed by two independent implementations; the $n=6,7$ searches enumerate connected strictly $3$-regular support hypergraphs (testing Theorem~\ref{thm:main} conditional on Corollary~\ref{cor:regular} and block factorization) and were run by a single implementation. Output complements allow us to fix $F(0)=0$, and permutations of output coordinates allow us to order the coordinate functions. Both operations preserve sign by Lemma~\ref{lem:basic}. For $n=5$ we distinguish one output and sum the counts of completions for six representatives of its possible coordinate function under input permutations, input complements and output complementation. Thus the total is a sum over six searches with a distinguished output.
+
+\begin{table}[ht]
+\centering
+\caption{Bijections examined after normalization, and their signs ($n=4,5$ complete over $\net(n,2,3)$ via two independent implementations; $n=6,7$ over connected strictly $3$-regular hypergraph classes via a single implementation).}\label{tab:counts}
+\begin{tabular}{clrr}
+\toprule
+$n$ & Search & Bijections & Odd\\
+\midrule
+4 & Unordered normalized coordinates & $98\,448$ & 0\\
+5 & Six first-coordinate orbits & $3\,470\,507$ & 0\\
+6 & Six connected support hypergraph classes & $26\,401$ & 0\\
+7 & Fifteen connected support hypergraph classes & $101\,880$ & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For $n=6,7$ we enumerate connected strictly $3$-regular support hypergraphs up to separate permutations of inputs and outputs, allowing repeated triples. Nonregular cases are covered by Corollary~\ref{cor:regular}. In the disconnected regular case each component of the bipartite incidence graph has equally many inputs and outputs by counting incidences. After reordering coordinates, a bijection on two nonempty blocks is a product of bijections. Each factor acts on an even number of copies of its state space and hence contributes even sign. For each connected representative, the search extends a partial list of coordinates only when the next truth table bisects each current fiber. At full depth every fiber is a singleton. Cycle decomposition then gives the sign.
+
+Code, independent verifier programs and the Lean~4 formalization are available at \url{https://github.com/family36/automata-bounded-single-cycle}. From the repository root, the finite checks can be reproduced with Python~3.10 or later (standard library only):
+\begin{verbatim}
+python code/check_f4_f5_d3.py
+python verify/verify_dmin_4_5_independent.py
+python code/exhaustive_f6_3reg.py
+python code/exhaustive_f7_3reg.py
+python verify/skeptic_dirA_check.py
+\end{verbatim}
+The independent implementation for $n=4,5$ builds functions from their algebraic normal forms, tests balancedness of nonzero sums of coordinates, and counts permutation cycles by joining each state to its image. The last script checks intermediate claims, including the three-variable classification and the displacement patterns of all $24$ permutations on four points.
+
+\section{Formal verification}\label{sec:lean}
+
+The proof uses Lean~4.36.0 and Mathlib v4.36.0. The definition
+\begin{center}
+\texttt{Formal.Problems.AutomataBoundedSingleCycle.MainStatement}
+\end{center}
+uses \texttt{Fin n} $\to$ \texttt{Bool} as the state space. The predicate \texttt{DependsOn} tests whether flipping a single bit can change a specified output, and \texttt{inDeg} counts all essential inputs, including the site's own bit. For a permutation, \texttt{IsHamiltonian} requires a state whose nonnegative iterates cover the state space. The statement has three conjuncts: even sign and failure of Hamiltonicity for every permutation of maximum in-degree at most three when $n\ge4$, and existence of Hamiltonian permutations of maximum in-degree at most four in dimensions four and five.
+
+\begin{center}
+\begin{tabular}{lrl}
+\toprule
+Proof module & Lines & Contents\\
+\midrule
+\texttt{ABSC.Basic} & 617 & State representation, signs and weight parity\\
+\texttt{ABSC.Witnesses} & 219 & Both Hamiltonian witnesses\\
+\texttt{ABSC.SingleAND} & 610 & Active graphs, restrictions and slice signs\\
+\texttt{ABSC.QuadCore} & 1,830 & Quadratic forms, local types and low rank\\
+\texttt{ABSC.RankTwo} & 1,629 & Four-point fibers and shared inputs\\
+\texttt{ABSC.PureTypeI} & 2,685 & Reduction to type~I and evenness\\
+\texttt{AutomataBoundedSingleCycle} & 73 & Transport to the statement on Boolean states\\
+\midrule
+Total & 7,663 & Seven proof modules\\
+\bottomrule
+\end{tabular}
+\end{center}
+Module names in the table have prefix \texttt{Formal.Proofs}. The seven modules contain zero \texttt{sorry} placeholders and use \texttt{native\_decide} zero times. From the \texttt{lean} directory the build command is
+\begin{verbatim}
+lake build Formal.Proofs.AutomataBoundedSingleCycle
+\end{verbatim}
+After importing \texttt{Formal.Proofs.AutomataBoundedSingleCycle}, the command
+\begin{verbatim}
+#print axioms Formal.Proofs.AutomataBoundedSingleCycle.main
+\end{verbatim}
+reports exactly \texttt{[propext,} \texttt{Classical.choice,} \texttt{Quot.sound]}. Here \texttt{main} proves \texttt{MainStatement} in the namespace \texttt{Formal.\allowbreak Problems.\allowbreak AutomataBoundedSingleCycle}.
+
+\section{Use of AI tools}\label{sec:ai}
+
+AI agents carried out the problem selection, literature survey, computational exploration, informal proof drafting and Lean~4 formalization. The tools and models used were Antigravity (Gemini), Claude Code with Claude Opus~5.5, and OpenAI Codex CLI~v0.172.0 with \texttt{gpt-6.2-astra}. Agents also prepared the manuscript. The literature search included the papers citing \cite{abggprt2026} and searches for the parity result in the automata-network, cellular-automaton and quadratic-permutation literature. The search for the result itself was last recorded on 12 December 2026.
+
+Independent verifier agents worked in isolated contexts (separate Claude Code and Codex sessions). They audited the informal proof and the manuscript, compared the Lean \texttt{MainStatement} with the definitions and claims of the paper, and independently rechecked computations, including the four- and five-bit searches and the two Hamiltonian witnesses. The accompanying repository records the verification checks and independent audit scripts.
+
+The human author did not verify the proofs or computations line by line. The author reviewed the work through Japanese explanations written by the agents and takes responsibility for the content.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
