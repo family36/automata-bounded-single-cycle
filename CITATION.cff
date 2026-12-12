@@ -4,8 +4,9 @@ title: "Bijective Boolean automata networks of maximum in-degree at most three a
 authors:
   - family-names: Yamamoto
     given-names: Keita
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-12"
+doi: "10.5281/zenodo.25111352"
 repository-code: "https://github.com/family36/automata-bounded-single-cycle"
 license: [MIT, CC-BY-4.0]
 keywords:

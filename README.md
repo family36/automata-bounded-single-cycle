@@ -1,6 +1,8 @@
 # Bijective Boolean automata networks of maximum in-degree at most three are even
 
-**Author** Keita Yamamoto
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25111352.svg)](https://doi.org/10.5281/zenodo.25111352)
+
+**Author** Keita Yamamoto · **DOI** [10.5281/zenodo.25111352](https://doi.org/10.5281/zenodo.25111352)
 
 Read the [paper](paper/main.pdf) or see the [LaTeX source](paper/main.tex).
 

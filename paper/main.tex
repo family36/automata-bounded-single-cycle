@@ -309,7 +309,7 @@ $n$ & Search & Bijections & Odd\\
 
 For $n=6,7$ we enumerate connected strictly $3$-regular support hypergraphs up to separate permutations of inputs and outputs, allowing repeated triples. Nonregular cases are covered by Corollary~\ref{cor:regular}. In the disconnected regular case each component of the bipartite incidence graph has equally many inputs and outputs by counting incidences. After reordering coordinates, a bijection on two nonempty blocks is a product of bijections. Each factor acts on an even number of copies of its state space and hence contributes even sign. For each connected representative, the search extends a partial list of coordinates only when the next truth table bisects each current fiber. At full depth every fiber is a singleton. Cycle decomposition then gives the sign.
 
-Code, independent verifier programs and the Lean~4 formalization are available at \url{https://github.com/family36/automata-bounded-single-cycle}. From the repository root, the finite checks can be reproduced with Python~3.10 or later (standard library only):
+Code, independent verifier programs and the Lean~4 formalization are available at \url{https://github.com/family36/automata-bounded-single-cycle} and are archived permanently on Zenodo under \href{https://doi.org/10.5281/zenodo.25111352}{doi:10.5281/zenodo.25111352}. From the repository root, the finite checks can be reproduced with Python~3.10 or later (standard library only):
 \begin{verbatim}
 python code/check_f4_f5_d3.py
 python verify/verify_dmin_4_5_independent.py
